@@ -53,15 +53,14 @@ async function refresh() {
 function quota() { if (limits) { const q = limits[$('sclass').value]; $('quota').textContent = `${CLS[$('sclass').value]}：24 小時內已交 ${q.used} 次，最多 ${q.limit} 次。${$('sclass').value === 'heavy' ? '重量級要跑很久，建議先用輕量級確認程式沒問題。' : ''}`; } }
 
 function show() {
-  let h = location.hash.slice(1); clearTimeout(timer);
-  if (h.startsWith('invite=')) { $('code').value = decodeURIComponent(h.slice(7)); history.replaceState(null, '', '#mine'); h = 'mine'; }   // 邀請碼不留在網址列
+  const h = location.hash.slice(1); clearTimeout(timer);
   page = PAGES.includes(h) ? h : 'board'; const login = (page === 'submit' || page === 'mine') && !token;
   for (const p of [...PAGES, 'login']) $(p).hidden = p !== (login ? 'login' : page);
   for (const a of document.querySelectorAll('nav a')) a.hash === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (page === 'board') board(); else if (!login && page !== 'rules') refresh().catch(e => { if (page === 'mine') $('subs').replaceChildren(el('p', { class: 'error' }, e.message)); else $('quota').textContent = e.message; });
 }
 const busy = (form, err, f) => form.addEventListener('submit', async e => { e.preventDefault(); const b = form.querySelector('button.primary, button'); b.disabled = true; $(err).textContent = ''; try { await f(); } catch (x) { $(err).textContent = x.message; } b.disabled = false; });
-busy($('reg'), 'regerr', async () => { const r = await api('register', { code: $('code').value, name: $('name').value }, false); signIn(r.token); $('code').value = ''; show(); });
+busy($('reg'), 'regerr', async () => { const r = await api('register', { name: $('name').value }, false); signIn(r.token); show(); });
 busy($('have'), 'logerr', async () => { const t = $('token').value.trim(), r = await fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + t } }).catch(() => null); if (!r) throw new Error('連不上伺服器，請檢查網路或晚點再試。'); if (!r.ok) throw new Error((await r.json()).error); signIn(t); $('token').value = ''; show(); });
 busy($('upload'), 'uperr', async () => { await api('subs', { cls: $('sclass').value, lang: 'cpp', source: $('source').value, note: $('note').value }); $('note').value = ''; location.hash = '#mine'; });
 $('file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 262144) { $('uperr').textContent = '檔案超過 256 KB。'; return; } $('uperr').textContent = ''; $('source').value = await f.text(); if (!$('note').value) $('note').value = f.name.slice(0, 60); });
