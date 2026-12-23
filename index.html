@@ -105,6 +105,7 @@ Action decide(const Game&amp; g) {
     <tr><td><code>g.playable(card)</code></td><td>這張牌現在能打嗎；還有 <code>useless</code>（沒用了）、<code>critical</code>（最後一張）</td></tr>
     <tr><td><code>card.knowsRank()</code></td><td>拿著這張牌的人知不知道數字；還有 <code>knowsColor()</code></td></tr>
     <tr><td><code>g.legal(action)</code></td><td>這個動作合不合法</td></tr>
+    <tr><td><code>Game x = g;</code></td><td>複製整個局面拿去模擬，很便宜（約 700 條指令）。要大量計算時，可以用 <code>possibleMask</code>、<code>playableMask</code> 等整數版</td></tr>
   </table></div>
   <p><b>想和隊友約暗號？</b>隊友跑的是同一份程式，所以你可以自己規定某種提示代表什麼。多寫一個 <code>watch</code>，每個動作發生時都會通知你，再用全域變數記下來。每位玩家的變數各自獨立，每局重新開始。</p>
 <pre>int promised = -1;      // 隊友暗示我能打的那張牌的 id

@@ -15,7 +15,6 @@
 //     ./my 3 1 -v      看一局的每一步（可以再加 -s 種子，換一批牌）
 #pragma once
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -27,20 +26,47 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <unistd.h>
 
 enum Color { RED, YELLOW, GREEN, BLUE, WHITE };
 
+// 固定容量的陣列，用法像 vector（size、[]、for、push_back、insert、erase…），但複製時不用配置記憶體
+template <class T, int N> struct List {
+    T a[N]{}; int n = 0;
+    int size() const { return n; }
+    bool empty() const { return n == 0; }
+    T& operator[](int i) { return a[i]; }
+    const T& operator[](int i) const { return a[i]; }
+    T* begin() { return a; }
+    T* end() { return a + n; }
+    const T* begin() const { return a; }
+    const T* end() const { return a + n; }
+    T& back() { return a[n - 1]; }
+    const T& back() const { return a[n - 1]; }
+    void push_back(const T& x) { a[n++] = x; }
+    void pop_back() { n--; }
+    void clear() { n = 0; }
+    void resize(int k) { n = k; }
+    void insert(T* p, const T& x) { T y = x; for (T* q = a + n; q > p; q--) *q = q[-1]; *p = y; n++; }
+    void erase(T* p) { for (n--; p < a + n; p++) *p = p[1]; }
+    bool operator==(const List& o) const { return std::equal(begin(), end(), o.begin(), o.end()); }
+};
+
+// 一組牌可以用一個整數表示：第 c*5+r-1 個位元代表顏色 c、數字 r
+inline int bit(int c, int r) { return 1 << (c * 5 + r - 1); }
+
 struct Card {
     int color = -1, rank = 0;          // 顏色 0～4、數字 1～5。自己的牌看不到，是 -1 和 0
     int id = 0;                        // 這局的第幾張被抽到的牌（從 0 算），牌移動位置後 id 不變
+    int hintMask = (1 << 25) - 1;      // 只看大家聽到的提示，可能是哪些牌（位元意思見 bit）
     bool hinted = false;               // 有沒有被提示指到過
-    std::array<bool, 5> colorOk{true, true, true, true, true};             // 從大家聽到的提示來看，可不可能是這個顏色
-    std::array<bool, 6> rankOk{false, true, true, true, true, true};       // 可不可能是這個數字（用 1～5）
-    bool maybe(int c, int r) const { return colorOk[c] && rankOk[r]; }     // 只看提示，可不可能是這張牌
-    bool knowsColor() const { return std::count(colorOk.begin(), colorOk.end(), true) == 1; }   // 持有人知不知道顏色
-    bool knowsRank() const { return std::count(rankOk.begin(), rankOk.end(), true) == 1; }      // 持有人知不知道數字
+    bool maybe(int c, int r) const { return hintMask & bit(c, r); }        // 只看提示，可不可能是這張牌
+    bool maybeColor(int c) const { return hintMask & (31 << (c * 5)); }    // 可不可能是這個顏色
+    bool maybeRank(int r) const { return hintMask & (0x108421 << (r - 1)); }   // 可不可能是這個數字
+    bool knowsColor() const { return hintMask < (32 << (__builtin_ctz(hintMask) / 5 * 5)); }   // 持有人知不知道顏色
+    bool knowsRank() const { return !(hintMask & ~(0x108421 << (__builtin_ctz(hintMask) % 5))); }   // 持有人知不知道數字
 };
 
 struct Action { enum Type { PLAY, DISCARD, HINT_COLOR, HINT_RANK } type = PLAY; int slot = -1, target = -1, value = 0; };
@@ -52,22 +78,32 @@ inline Action hintRank(int p, int r) { return {Action::HINT_RANK, -1, p, r}; }
 struct Event {                         // 發生過的一個動作
     int player = 0; Action action;     // 誰做了什麼
     Card card; bool success = false;   // 打出或棄掉的牌；打出有沒有成功
-    std::vector<int> touched;          // 提示指到對方的哪幾個位置
+    List<int, 5> touched;              // 提示指到對方的哪幾個位置
 };
 
-struct Game {
+struct History {                       // 用法像 const vector<Event>。內容放在函式庫裡，所以複製 Game 不會複製整串歷史
+    const Event* a = nullptr; int n = 0;
+    int size() const { return n; }
+    bool empty() const { return n == 0; }
+    const Event& operator[](int i) const { return a[i]; }
+    const Event* begin() const { return a; }
+    const Event* end() const { return a + n; }
+    const Event& back() const { return a[n - 1]; }
+};
+
+struct Game {                          // 可以直接複製（Game x = g;）拿去模擬，很便宜
     int players = 0, me = 0;           // 幾個人；我是第幾個（從 0 算）
     int hints = 8, strikes = 0;        // 剩幾個提示、失誤幾次
     int deck = 0;                      // 牌堆剩幾張
     int turnsLeft = -1;                // 牌堆抽完後，包含這回合還剩幾回合；還沒抽完是 -1
     int fireworks[5] = {0};            // 每種顏色打到幾
     int discarded[5][6] = {{0}};       // discarded[顏色][數字]：棄掉或打錯了幾張
-    std::vector<std::vector<Card>> hands;   // hands[p][i]：玩家 p 的第 i 張牌，0 是最新抽到的
-    std::vector<Event> history;        // 這局到目前為止的所有動作
+    List<List<Card, 5>, 5> hands;      // hands[p][i]：玩家 p 的第 i 張牌，0 是最新抽到的
+    History history;                   // 這局到目前為止的所有動作
 
     static int copies(int r) { return r == 1 ? 3 : r == 5 ? 1 : 2; }                    // 每種顏色的數字 r 有幾張
     int next(int k = 1) const { return (me + k) % players; }                            // 我後面第 k 個人
-    const std::vector<Card>& myHand() const { return hands[me]; }
+    const List<Card, 5>& myHand() const { return hands[me]; }
     int score() const { int s = 0; for (int x : fireworks) s += x; return s; }
 
     // 某張牌現在的狀態（c 是顏色、r 是數字；也可以直接傳看得到的牌）
@@ -88,34 +124,54 @@ struct Game {
         for (auto& h : hands) for (auto& x : h) if (x.color == c && x.rank == r) k--;
         return k;
     }
+    // 用整數表示的一組牌（位元意思見 bit），要大量計算時比較快
+    int playableMask() const { int m = 0; for (int c = 0; c < 5; c++) if (fireworks[c] < 5) m |= bit(c, fireworks[c] + 1); return m; }   // 現在能打的
+    int uselessMask() const {                                                           // 再也用不到的
+        int m = 0;
+        for (int c = 0; c < 5; c++) { int r = fireworks[c] + 1; while (r <= 5 && discarded[c][r] < copies(r)) r++; int low = (1 << fireworks[c]) - 1, high = 31 & ~((1 << (r < 5 ? r : 5)) - 1); m |= (low | high) << (c * 5); }
+        return m;
+    }
+    int unseenMask() const {                                                            // 我還沒全部看到的
+        signed char k[32]; int m = 0;
+        for (int c = 0, i = 0; c < 5; c++) for (int r = 1; r <= 5; r++, i++) k[i] = copies(r) - discarded[c][r] - (fireworks[c] >= r);
+        for (auto& h : hands) for (auto& x : h) if (x.rank) k[x.color * 5 + x.rank - 1]--;
+        for (int i = 0; i < 25; i++) m |= (k[i] > 0) << i;
+        return m;
+    }
+    int possibleMask(int i) const { return hands[me][i].hintMask & unseenMask(); }      // 我的第 i 張可能是哪些
+
     // 我的第 i 張可能是哪些牌：同時考慮提示和我看到的牌
     std::vector<Card> possible(int i) const {
-        std::vector<Card> v; const Card& x = hands[me][i];
-        for (int c = 0; c < 5; c++) for (int r = 1; r <= 5; r++) if (x.maybe(c, r) && unseen(c, r) > 0) { Card y = x; y.color = c; y.rank = r; v.push_back(y); }
+        std::vector<Card> v; int m = possibleMask(i); v.reserve(__builtin_popcount(m));
+        for (; m; m &= m - 1) { int b = __builtin_ctz(m); Card y = hands[me][i]; y.color = b / 5; y.rank = b % 5 + 1; v.push_back(y); }
         return v;
     }
-    bool surePlay(int i) const { auto v = possible(i); return !v.empty() && std::all_of(v.begin(), v.end(), [&](const Card& x) { return playable(x); }); }     // 我的第 i 張一定能打
-    bool sureUseless(int i) const { auto v = possible(i); return !v.empty() && std::all_of(v.begin(), v.end(), [&](const Card& x) { return useless(x); }); }   // 我的第 i 張一定沒用
+    bool surePlay(int i) const { int m = possibleMask(i); return m && !(m & ~playableMask()); }      // 我的第 i 張一定能打
+    bool sureUseless(int i) const { int m = possibleMask(i); return m && !(m & ~uselessMask()); }    // 我的第 i 張一定沒用
 
     // 這個提示會指到對方哪幾個位置
-    std::vector<int> touched(const Action& a) const {
-        std::vector<int> v; if (a.target < 0 || a.target >= players) return v; const auto& h = hands[a.target];
+    List<int, 5> touched(const Action& a) const {
+        List<int, 5> v; if (a.target < 0 || a.target >= players) return v; const auto& h = hands[a.target];
         for (int i = 0; i < (int)h.size(); i++) if ((a.type == Action::HINT_COLOR && h[i].color == a.value) || (a.type == Action::HINT_RANK && h[i].rank == a.value)) v.push_back(i);
         return v;
     }
+    bool legal(const Action& a) const {
+        if (a.type == Action::PLAY || a.type == Action::DISCARD) return a.slot >= 0 && a.slot < hands[me].size() && (a.type == Action::PLAY || hints < 8);
+        if (hints <= 0 || a.target < 0 || a.target >= players || a.target == me || (a.type == Action::HINT_COLOR ? a.value < 0 || a.value > 4 : a.value < 1 || a.value > 5)) return false;
+        for (auto& x : hands[a.target]) if ((a.type == Action::HINT_COLOR ? x.color : x.rank) == a.value) return true;
+        return false;
+    }
     // 動作為什麼不合法；合法的話是空字串
     std::string whyIllegal(const Action& a) const {
-        if (a.type == Action::PLAY || a.type == Action::DISCARD) {
-            if (a.slot < 0 || a.slot >= (int)hands[me].size()) return "沒有第 " + std::to_string(a.slot) + " 張牌";
-            return a.type == Action::DISCARD && hints >= 8 ? "提示有 8 個時不能棄牌" : "";
-        }
+        if (legal(a)) return "";
+        if (a.type == Action::PLAY || a.type == Action::DISCARD) return a.slot < 0 || a.slot >= hands[me].size() ? "沒有第 " + std::to_string(a.slot) + " 張牌" : "提示有 8 個時不能棄牌";
         if (hints <= 0) return "沒有提示可以用了";
         if (a.target < 0 || a.target >= players) return "沒有玩家 " + std::to_string(a.target);
         if (a.target == me) return "不能提示自己";
-        if (a.type == Action::HINT_COLOR ? a.value < 0 || a.value > 4 : a.value < 1 || a.value > 5) return a.type == Action::HINT_COLOR ? "顏色要是 0～4" : "數字要是 1～5";
-        return touched(a).empty() ? "這個提示沒有指到任何牌" : "";
+        if (a.type == Action::HINT_COLOR && (a.value < 0 || a.value > 4)) return "顏色要是 0～4";
+        if (a.type == Action::HINT_RANK && (a.value < 1 || a.value > 5)) return "數字要是 1～5";
+        return "這個提示沒有指到任何牌";
     }
-    bool legal(const Action& a) const { return whyIllegal(a).empty(); }
 };
 
 Action decide(const Game& g);          // ← 你要寫的函式
@@ -148,37 +204,38 @@ inline std::string text(const Action& a) {
 }
 
 // 玩家：讀訊息、更新 g、輪到時呼叫 decide
+inline int colorOf(char ch) { return int(std::strchr(LETTERS, ch) - LETTERS); }
 inline void player(int in, int out) {
+    static std::vector<Event> log; log.clear(); log.reserve(256);
     Line L{in, {}}; Game g; std::string s; int drawn = 0; bool ending = false;
+    auto done = [&](const Event& e) { log.push_back(e); g.history = {log.data(), (int)log.size()}; ending = true; };
     while (L.get(s)) {
-        std::istringstream i(s); std::string cmd, c; int p, slot; i >> cmd;
+        const char* w[8] = {"", "", "", "", "", "", "", ""}; int nw = 0;      // 用空白切開
+        for (char* q = s.data(); *q && nw < 8;) { w[nw++] = q; while (*q && *q != ' ') q++; if (*q) *q++ = 0; }
+        std::string_view cmd = w[0]; int p = std::atoi(w[1]);
         // 一個動作後面可能還有抽牌，所以等下一個訊息才算回合結束
         if (cmd != "DRAW" && ending) { if (g.turnsLeft > 0) g.turnsLeft--; ending = false; }
-        if (cmd == "GAME") { int H; i >> g.players >> g.me >> H >> g.deck; g.hands.assign(g.players, {}); }
+        if (cmd == "GAME") { g.players = p; g.me = std::atoi(w[2]); g.deck = std::atoi(w[4]); g.hands.resize(p); }
         else if (cmd == "DRAW") {
-            i >> p >> c; Card x; x.id = drawn++; if (c != "??") { x.color = int(strchr(LETTERS, c[0]) - LETTERS); x.rank = c[1] - '0'; }
+            Card x; x.id = drawn++; if (w[2][0] != '?') { x.color = colorOf(w[2][0]); x.rank = w[2][1] - '0'; }
             g.hands[p].insert(g.hands[p].begin(), x); if (--g.deck == 0) g.turnsLeft = g.players + 1;
         } else if (cmd == "TURN") { if (!put(out, text(decide(g)))) return; }
         else if (cmd == "PLAY" || cmd == "DISCARD") {
-            Event e; int ok = 0; i >> p >> slot >> c >> ok; e.player = p; e.action = cmd == "PLAY" ? playCard(slot) : discardCard(slot); e.success = ok;
-            e.card = g.hands[p][slot]; e.card.color = int(strchr(LETTERS, c[0]) - LETTERS); e.card.rank = c[1] - '0';
+            Event e; int slot = std::atoi(w[2]); bool play = cmd == "PLAY", ok = w[4][0] == '1'; e.player = p; e.action = play ? playCard(slot) : discardCard(slot); e.success = ok;
+            e.card = g.hands[p][slot]; e.card.color = colorOf(w[3][0]); e.card.rank = w[3][1] - '0';
             if (watch) watch(g, e);
             g.hands[p].erase(g.hands[p].begin() + slot);
             if (ok) { g.fireworks[e.card.color]++; if (e.card.rank == 5 && g.hints < 8) g.hints++; }
-            else { g.discarded[e.card.color][e.card.rank]++; if (cmd == "PLAY") g.strikes++; else g.hints++; }
-            g.history.push_back(e); ending = true;
+            else { g.discarded[e.card.color][e.card.rank]++; if (play) g.strikes++; else g.hints++; }
+            done(e);
         } else if (cmd == "HINT") {
-            Event e; int t; std::string k, v, mask; i >> p >> t >> k >> v >> mask; e.player = p; bool col = k == "C";
-            e.action = col ? hintColor(t, int(strchr(LETTERS, v[0]) - LETTERS)) : hintRank(t, v[0] - '0');
-            for (int j = 0; j < (int)mask.size(); j++) if (mask[j] == '1') e.touched.push_back(j);
+            Event e; int t = std::atoi(w[2]); const char* mask = w[5]; e.player = p; bool col = w[3][0] == 'C';
+            e.action = col ? hintColor(t, colorOf(w[4][0])) : hintRank(t, w[4][0] - '0');
+            for (int j = 0; mask[j]; j++) if (mask[j] == '1') e.touched.push_back(j);
             if (watch) watch(g, e);
-            g.hints--;
-            for (int j = 0; j < (int)mask.size(); j++) {
-                Card& x = g.hands[t][j]; bool hit = mask[j] == '1'; x.hinted |= hit;
-                if (col) { for (int q = 0; q < 5; q++) if (hit != (q == e.action.value)) x.colorOk[q] = false; }
-                else for (int q = 1; q <= 5; q++) if (hit != (q == e.action.value)) x.rankOk[q] = false;
-            }
-            g.history.push_back(e); ending = true;
+            g.hints--; int set = col ? 31 << (e.action.value * 5) : 0x108421 << (e.action.value - 1);
+            for (int j = 0; mask[j]; j++) { Card& x = g.hands[t][j]; bool hit = mask[j] == '1'; x.hinted |= hit; x.hintMask &= hit ? set : ~set; }
+            done(e);
         } else if (cmd == "END" || cmd == "QUIT") return;
     }
 }
