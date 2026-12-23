@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://hanabi-arena.brianhsu7476.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://hanabi-arena.brianhsu7476.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>花火策略擂台</title>
@@ -77,12 +77,18 @@
   <h2>規則</h2>
   <p>寫一支程式玩花火。每位玩家各跑一份你的程式，所以是你的策略跟自己合作。2、3、4、5 人局各打很多局，取平均分；「總平均」是四種人數的平均。</p>
   <h3>先在自己電腦上試</h3>
-  <p>下載 <a href="files/simple.cpp" download>simple.cpp</a>（範本）、<a href="files/server.cpp" download>server.cpp</a> 和 <a href="files/protocol.hpp" download>protocol.hpp</a>，放在同一個資料夾：</p>
+  <p>下載 <a href="files/simple.cpp" download>simple.cpp</a>（範本，從這裡改起）、<a href="files/server.cpp" download>server.cpp</a>（負責發牌和規則）和 <a href="files/protocol.hpp" download>protocol.hpp</a>（訊息格式），放在同一個資料夾：</p>
 <pre>g++ -O2 -std=c++20 server.cpp -o server
 g++ -O2 -std=c++20 simple.cpp -o player
 ./server -n 3 -g 100        # 3 人局 100 局
 ./server -n 3 -g 1 -v       # 看一局的每一步</pre>
   <p class="muted">要在 Linux、macOS 或 WSL 上執行。</p>
+  <h3 id="files-title">預覽程式碼</h3>
+  <div class="bar">
+    <div class="seg" id="files" role="group" aria-labelledby="files-title"><button data-v="simple.cpp" aria-pressed="false">simple.cpp</button><button data-v="server.cpp" aria-pressed="false">server.cpp</button><button data-v="protocol.hpp" aria-pressed="false">protocol.hpp</button></div>
+    <button id="code-close" hidden>收起</button>
+  </div>
+  <pre id="code-view" tabindex="0" aria-live="polite" hidden></pre>
   <h3>程式怎麼跟評分機溝通</h3>
   <p>從標準輸入一行一行讀。讀到 <code>TURN</code> 時，印出<b>剛好一行</b>動作並清空緩衝區（<code>endl</code> 或 <code>fflush</code>），然後繼續讀。</p>
   <div class="scroll"><table class="proto">

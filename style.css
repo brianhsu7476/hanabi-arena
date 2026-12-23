@@ -32,6 +32,7 @@ th { text-align: left; font-weight: 500; color: var(--muted); font-size: .88rem;
 .proto td:first-child { white-space: nowrap; padding-right: 20px; } .limits { width: auto; } .limits td, .limits th { padding-right: 28px; }
 code, pre, textarea { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .88rem; }
 pre { background: var(--soft); padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.5; } pre.log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20em; overflow-y: auto; }
+#code-view { max-height: 70vh; overflow: auto; tab-size: 4; }
 label { display: block; margin: 14px 0 4px; font-size: .92rem; }
 input:not([type=file]), select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 textarea { resize: vertical; tab-size: 4; } .row { display: flex; flex-wrap: wrap; gap: 0 16px; } .grow { flex: 1; min-width: 14em; }

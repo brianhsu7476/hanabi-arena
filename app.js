@@ -69,5 +69,13 @@ $('sclass').addEventListener('change', quota);
 $('logout').addEventListener('click', () => { signOut(); location.hash = '#board'; });
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(token); $('copied').textContent = '已複製'; } catch { $('copied').textContent = token; } setTimeout(() => $('copied').textContent = '', 8000); });
 for (const [id, f] of [['cls', v => cls = v], ['key', v => key = v]]) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f(b.dataset.v); for (const x of $(id).children) x.setAttribute('aria-pressed', x === b); board(); });
+let viewing = '';
+const pick = name => { viewing = name; for (const x of $('files').children) x.setAttribute('aria-pressed', x.dataset.v === name); $('code-view').hidden = $('code-close').hidden = !name; };
+$('files').addEventListener('click', async e => {
+  const name = e.target.closest('button')?.dataset.v; if (!name) return; pick(name); const v = $('code-view'); v.textContent = '讀取中…'; let s;
+  try { const r = await fetch('files/' + name); if (!r.ok) throw 0; s = await r.text(); } catch { s = '讀不到檔案，請改用上面的下載連結。'; }
+  if (viewing === name) { v.textContent = s; v.scrollTop = v.scrollLeft = 0; }
+});
+$('code-close').addEventListener('click', () => pick(''));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && page === 'mine' && token) refresh().catch(() => {}); });
 addEventListener('hashchange', show); show();
