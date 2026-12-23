@@ -29,7 +29,7 @@ async function board() {
           ...col.map(([id], q) => el('td', { class: 'num' + (id === k ? ' sorted' : '') }, r[id].toFixed(3), el('span', { class: 'se' }, ' ±' + (q ? se[q - 1] : all).toFixed(3)))), el('td', { class: 'num wide' }, String(r.result.reduce((s, x) => s + x.fouls, 0))));
       })));
     }
-    $('boardnote').textContent = (j.rows.length ? `每種人數 ${j.rows[0].games} 局，同一批牌。每人取最好的一次。` : '這個級別還沒有人有成績。') + (j.waiting ? `目前有 ${j.waiting} 份正在評分或排隊。` : '');
+    $('boardnote').textContent = (j.rows.length ? `每種人數 ${j.rows[0].games} 局，同一批牌。每人可以有多個策略上榜，同名的只列最好的一次。` : '這個級別還沒有人有成績。') + (j.waiting ? `目前有 ${j.waiting} 份正在評分或排隊。` : '');
   } catch (e) { $('boardnote').textContent = e.message; }
 }
 function titleView(s) {   // 策略名字，按「改名」後原地編輯

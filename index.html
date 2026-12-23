@@ -36,7 +36,7 @@
     <textarea id="source" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
     <div class="row">
       <div><label for="sclass">級別</label><select id="sclass"><option value="light">輕量級</option><option value="heavy">重量級</option></select></div>
-      <div class="grow"><label for="title">策略名字（排行榜會顯示，之後可以改）</label><input id="title" maxlength="30" autocomplete="off" required></div>
+      <div class="grow"><label for="title">策略名字（排行榜會顯示，之後可以改；同名的只列最好的一次）</label><input id="title" maxlength="30" autocomplete="off" required></div>
     </div>
     <p class="muted" id="quota"></p>
     <div class="bar"><button class="primary" id="send">送出評分</button><button type="button" id="template">填入範本</button></div>
@@ -146,7 +146,7 @@ void watch(const Game&amp; g, const Event&amp; e) {      // g 是動作發生前
   <ul>
     <li>單一 C++20 檔案，最大 256 KB。不能用例外（<code>throw</code>）、執行緒、檔案和網路。時鐘永遠是 0，因為思考時間可以拿來偷傳訊息。</li>
     <li>每局都重新啟動你的程式，記不住上一局。可以直接用 <code>rand()</code>；同一份程式重跑，結果會一樣。</li>
-    <li>大家打的是同一批牌，牌不公開。排行榜取你最好的一次。最後的決賽會換一批新的牌。</li>
+    <li>大家打的是同一批牌，牌不公開。每個人可以有多個策略上榜；同名的策略只列最好的一次。最後的決賽會換一批新的牌。</li>
     <li>分數後面的 ± 是標準誤。兩個人的差距如果比它小，其實分不出高下。</li>
     <li>你的程式碼別的參賽者看不到，主辦人看得到。</li>
   </ul>
