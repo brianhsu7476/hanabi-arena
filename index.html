@@ -30,17 +30,16 @@
 <section id="submit" hidden>
   <h2>繳交程式</h2>
   <form id="upload">
-    <label for="file">選擇 .cpp 或 .c 檔，或直接貼在下面</label>
-    <input type="file" id="file" accept=".cpp,.cc,.c">
-    <label for="source">程式碼</label>
+    <label for="file">選擇 .cpp 檔，或直接貼在下面</label>
+    <input type="file" id="file" accept=".cpp,.cc,.cxx">
+    <label for="source">程式碼（寫法看<a href="#rules">規則</a>）</label>
     <textarea id="source" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
     <div class="row">
-      <div><label for="lang">語言</label><select id="lang"><option value="cpp">C++20</option><option value="c">C17</option></select></div>
       <div><label for="sclass">級別</label><select id="sclass"><option value="light">輕量級</option><option value="heavy">重量級</option></select></div>
       <div class="grow"><label for="note">備註（只有你看得到，可不填）</label><input id="note" maxlength="60" autocomplete="off"></div>
     </div>
     <p class="muted" id="quota"></p>
-    <button class="primary" id="send">送出評分</button>
+    <div class="bar"><button class="primary" id="send">送出評分</button><button type="button" id="template">填入範本</button></div>
     <p class="error" id="uperr" role="alert"></p>
   </form>
 </section>
@@ -75,39 +74,65 @@
 
 <section id="rules" hidden>
   <h2>規則</h2>
-  <p>寫一支程式玩花火。每位玩家各跑一份你的程式，所以是你的策略跟自己合作。2、3、4、5 人局各打很多局，取平均分；「總平均」是四種人數的平均。</p>
-  <h3>先在自己電腦上試</h3>
-  <p>下載 <a href="files/simple.cpp" download>simple.cpp</a>（範本，從這裡改起）、<a href="files/server.cpp" download>server.cpp</a>（負責發牌和規則）和 <a href="files/protocol.hpp" download>protocol.hpp</a>（訊息格式），放在同一個資料夾：</p>
-<pre>g++ -O2 -std=c++20 server.cpp -o server
-g++ -O2 -std=c++20 simple.cpp -o player
-./server -n 3 -g 100        # 3 人局 100 局
-./server -n 3 -g 1 -v       # 看一局的每一步</pre>
-  <p class="muted">要在 Linux、macOS 或 WSL 上執行。</p>
+  <p>寫一個策略玩花火。所有玩家都用你的策略，等於跟自己合作。2、3、4、5 人局各打很多局，取平均分；「總平均」是四種人數的平均。</p>
+  <h3>怎麼寫</h3>
+  <p>寫一個函式 <code>decide</code> 就好。輪到你的時候會呼叫它，回傳你要做的動作：</p>
+<pre>#include "hanabi.hpp"
+
+Action decide(const Game&amp; g) {
+    for (int i = 0; i &lt; (int)g.myHand().size(); i++)
+        if (g.surePlay(i)) return playCard(i);     // 確定能打的就打
+    if (g.hints &lt; 8) return discardCard(0);        // 不然就棄牌
+    return hintRank(g.next(), g.hands[g.next()][0].rank);
+}</pre>
+  <div class="scroll"><table class="proto">
+    <tr><th>動作</th><th></th></tr>
+    <tr><td><code>playCard(i)</code></td><td>打出自己的第 i 張牌（0 是最新抽到的）</td></tr>
+    <tr><td><code>discardCard(i)</code></td><td>棄掉自己的第 i 張牌</td></tr>
+    <tr><td><code>hintColor(p, RED)</code></td><td>提示玩家 p 顏色：RED、YELLOW、GREEN、BLUE、WHITE</td></tr>
+    <tr><td><code>hintRank(p, 3)</code></td><td>提示玩家 p 數字</td></tr>
+    <tr><th>g 裡面有什麼</th><th></th></tr>
+    <tr><td><code>g.players, g.me</code></td><td>幾個人、我是第幾個；<code>g.next(k)</code> 是我後面第 k 個人</td></tr>
+    <tr><td><code>g.hands[p][i]</code></td><td>玩家 p 的第 i 張牌，有 <code>.color</code>、<code>.rank</code>。自己的看不到</td></tr>
+    <tr><td><code>g.hints, g.strikes</code></td><td>剩幾個提示、失誤幾次</td></tr>
+    <tr><td><code>g.deck, g.turnsLeft</code></td><td>牌堆剩幾張；抽完後還剩幾回合（還沒抽完是 -1）</td></tr>
+    <tr><td><code>g.fireworks[c]</code></td><td>顏色 c 打到幾</td></tr>
+    <tr><td><code>g.discarded[c][r]</code></td><td>棄掉幾張</td></tr>
+    <tr><td><code>g.history</code></td><td>這局發生過的所有動作</td></tr>
+    <tr><th>幫你算好的</th><th></th></tr>
+    <tr><td><code>g.surePlay(i)</code></td><td>我的第 i 張一定能打；<code>g.sureUseless(i)</code> 是一定沒用</td></tr>
+    <tr><td><code>g.possible(i)</code></td><td>我的第 i 張可能是哪些牌</td></tr>
+    <tr><td><code>g.playable(card)</code></td><td>這張牌現在能打嗎；還有 <code>useless</code>（沒用了）、<code>critical</code>（最後一張）</td></tr>
+    <tr><td><code>card.knowsRank()</code></td><td>拿著這張牌的人知不知道數字；還有 <code>knowsColor()</code></td></tr>
+    <tr><td><code>g.legal(action)</code></td><td>這個動作合不合法</td></tr>
+  </table></div>
+  <p><b>想和隊友約暗號？</b>隊友跑的是同一份程式，所以你可以自己規定某種提示代表什麼。多寫一個 <code>watch</code>，每個動作發生時都會通知你，再用全域變數記下來。每位玩家的變數各自獨立，每局重新開始。</p>
+<pre>int promised = -1;      // 隊友暗示我能打的那張牌的 id
+
+void watch(const Game&amp; g, const Event&amp; e) {      // g 是動作發生前的狀態
+    if (e.action.target == g.me)                   // 有人提示我
+        promised = g.myHand()[e.touched[0]].id;    // 約定：指到的第一張可以打
+}</pre>
+  <h3>在自己電腦上試</h3>
+  <p>下載 <a href="files/simple.cpp" download>simple.cpp</a>（範本，從這裡改起）和 <a href="files/hanabi.hpp" download>hanabi.hpp</a>，放在同一個資料夾：</p>
+<pre>g++ -O2 -std=c++20 simple.cpp -o simple
+./simple             # 2～5 人各 100 局的平均
+./simple 3 500       # 3 人局 500 局
+./simple 3 1 -v      # 看一局的每一步</pre>
+  <p class="muted">要在 Linux、macOS 或 Windows 的 WSL 上執行。上傳時只要交你的 .cpp，不用交 hanabi.hpp。可以隨意用 <code>printf</code>、<code>cout</code> 除錯，不影響比賽。</p>
   <h3 id="files-title">預覽程式碼</h3>
   <div class="bar">
-    <div class="seg" id="files" role="group" aria-labelledby="files-title"><button data-v="simple.cpp" aria-pressed="false">simple.cpp</button><button data-v="server.cpp" aria-pressed="false">server.cpp</button><button data-v="protocol.hpp" aria-pressed="false">protocol.hpp</button></div>
+    <div class="seg" id="files" role="group" aria-labelledby="files-title"><button data-v="simple.cpp" aria-pressed="false">simple.cpp</button><button data-v="hanabi.hpp" aria-pressed="false">hanabi.hpp</button></div>
     <button id="code-close" hidden>收起</button>
   </div>
   <pre id="code-view" tabindex="0" aria-live="polite" hidden></pre>
-  <h3>程式怎麼跟評分機溝通</h3>
-  <p>從標準輸入一行一行讀。讀到 <code>TURN</code> 時，印出<b>剛好一行</b>動作並清空緩衝區（<code>endl</code> 或 <code>fflush</code>），然後繼續讀。</p>
-  <div class="scroll"><table class="proto">
-    <tr><th>收到</th><th>意思</th></tr>
-    <tr><td><code>GAME n me H size</code></td><td>n 人局，你是 me（從 0 算），每人 H 張牌，整副 size 張</td></tr>
-    <tr><td><code>DRAW p card</code></td><td>p 抽一張牌，放在位置 0，其他牌往後移。自己的牌是 <code>??</code></td></tr>
-    <tr><td><code>PLAY p slot card ok</code></td><td>p 打出位置 slot 的牌；ok 是 1 成功、0 失誤</td></tr>
-    <tr><td><code>DISCARD p slot card</code></td><td>p 棄掉位置 slot 的牌</td></tr>
-    <tr><td><code>HINT p t C|R value mask</code></td><td>p 提示 t 顏色（C）或數字（R）；mask 例如 0110，是每張牌有沒有被指到</td></tr>
-    <tr><td><code>TURN</code></td><td>輪到你。回答 <code>PLAY slot</code>、<code>DISCARD slot</code>、<code>HINT t C 顏色</code> 或 <code>HINT t R 數字</code></td></tr>
-  </table></div>
-  <p>牌寫成顏色加數字，例如 <code>R1</code>、<code>W5</code>；顏色是 R、Y、G、B、W。自己的動作也會再收到一次。看到不認得的訊息請略過。</p>
   <h3>花火規則</h3>
   <ul>
     <li>25 張滿分。每色有三張 1，兩張 2、3、4，一張 5。2～3 人每人 5 張牌，4～5 人每人 4 張。</li>
     <li>一開始有 8 個提示。棄牌補一個，成功打出 5 也補一個。提示滿 8 個時不能棄牌。</li>
     <li>提示一定要指到至少一張牌，不能提示自己。</li>
     <li>三次失誤就結束，<b>保留當時的分數</b>。牌堆抽完後，每人再一回合。</li>
-    <li>動作不合法、多印或少印、當掉、超過上限：那一局 0 分。</li>
+    <li>動作不合法、當掉、超過上限：那一局 0 分。</li>
   </ul>
   <h3>級別與上限</h3>
   <div class="scroll"><table class="limits">
@@ -119,8 +144,8 @@ g++ -O2 -std=c++20 simple.cpp -o player
     <tr><td>24 小時內可交</td><td>10 次</td><td>2 次</td></tr>
   </table></div>
   <ul>
-    <li>單一檔案，最大 256 KB。不能用例外（<code>throw</code>）、執行緒、檔案和網路。時鐘永遠是 0，因為思考時間可以拿來偷傳訊息。</li>
-    <li>每局都重新啟動你的程式，記不住上一局。所以用 <code>rand()</code> 要先 <code>srand(random_device{}())</code>，否則每局都抽到同一串數字。同一份程式重跑，結果會一樣。</li>
+    <li>單一 C++20 檔案，最大 256 KB。不能用例外（<code>throw</code>）、執行緒、檔案和網路。時鐘永遠是 0，因為思考時間可以拿來偷傳訊息。</li>
+    <li>每局都重新啟動你的程式，記不住上一局。可以直接用 <code>rand()</code>；同一份程式重跑，結果會一樣。</li>
     <li>大家打的是同一批牌，牌不公開。排行榜取你最好的一次。最後的決賽會換一批新的牌。</li>
     <li>分數後面的 ± 是標準誤。兩個人的差距如果比它小，其實分不出高下。</li>
     <li>你的程式碼別的參賽者看不到，主辦人看得到。</li>

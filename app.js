@@ -63,8 +63,12 @@ function show() {
 const busy = (form, err, f) => form.addEventListener('submit', async e => { e.preventDefault(); const b = form.querySelector('button.primary, button'); b.disabled = true; $(err).textContent = ''; try { await f(); } catch (x) { $(err).textContent = x.message; } b.disabled = false; });
 busy($('reg'), 'regerr', async () => { const r = await api('register', { code: $('code').value, name: $('name').value }, false); signIn(r.token); $('code').value = ''; show(); });
 busy($('have'), 'logerr', async () => { const t = $('token').value.trim(), r = await fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + t } }).catch(() => null); if (!r) throw new Error('連不上伺服器，請檢查網路或晚點再試。'); if (!r.ok) throw new Error((await r.json()).error); signIn(t); $('token').value = ''; show(); });
-busy($('upload'), 'uperr', async () => { await api('subs', { cls: $('sclass').value, lang: $('lang').value, source: $('source').value, note: $('note').value }); $('note').value = ''; location.hash = '#mine'; });
-$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 262144) { $('uperr').textContent = '檔案超過 256 KB。'; return; } $('uperr').textContent = ''; $('source').value = await f.text(); $('lang').value = /\.c$/.test(f.name) ? 'c' : 'cpp'; if (!$('note').value) $('note').value = f.name.slice(0, 60); });
+busy($('upload'), 'uperr', async () => { await api('subs', { cls: $('sclass').value, lang: 'cpp', source: $('source').value, note: $('note').value }); $('note').value = ''; location.hash = '#mine'; });
+$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 262144) { $('uperr').textContent = '檔案超過 256 KB。'; return; } $('uperr').textContent = ''; $('source').value = await f.text(); if (!$('note').value) $('note').value = f.name.slice(0, 60); });
+$('template').addEventListener('click', async () => {
+  $('uperr').textContent = ''; if ($('source').value.trim()) { $('uperr').textContent = '請先清空程式碼，才不會蓋掉你寫的內容。'; return; }
+  try { const r = await fetch('files/simple.cpp'); if (!r.ok) throw 0; $('source').value = await r.text(); } catch { $('uperr').textContent = '讀不到範本，請重新整理再試。'; }
+});
 $('sclass').addEventListener('change', quota);
 $('logout').addEventListener('click', () => { signOut(); location.hash = '#board'; });
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(token); $('copied').textContent = '已複製'; } catch { $('copied').textContent = token; } setTimeout(() => $('copied').textContent = '', 8000); });
