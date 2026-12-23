@@ -39,5 +39,8 @@ textarea { resize: vertical; tab-size: 4; } .row { display: flex; flex-wrap: wra
 #login form { max-width: 26em; } #login form + form { margin-top: 12px; border-top: 1px solid var(--line); } #login button { margin-top: 14px; }
 .sub { border-bottom: 1px solid var(--line); padding: 16px 0; } .sub .head { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; } .sub .head b { font-variant-numeric: tabular-nums; }
 .sub table { margin-top: 8px; max-width: 34em; } .sub td, .sub th { padding: 4px 10px 4px 0; border: 0; } .sub button { padding: 3px 10px; font-size: .88rem; }
+.strategy { display: block; color: var(--muted); font-size: .86rem; line-height: 1.4; }
+.sub .title { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-bottom: 4px; overflow-wrap: anywhere; } .sub .title > b { font-size: 1.05rem; }
+.sub .title form { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; width: 100%; } .sub .title input { width: auto; flex: 1; min-width: 10em; max-width: 24em; padding: 4px 8px; } .sub .title .error { min-height: 0; }
 .st-done { color: var(--good); } .st-failed, .st-error { color: var(--accent); } .account { margin-top: 36px; }
 @media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } .se, .wide { display: none; } th, td { padding-right: 8px; } #rank { font-size: .92rem; } nav { gap: 18px; } .seg button { padding: 6px 10px; } input:not([type=file]), select, textarea { font-size: 16px; } }
