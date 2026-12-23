@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id), PAGES = ['board', 'submit', 'mine', 'rules'], CLS = { light: '輕量級', heavy: '重量級' };
 const KEY = 'hanabi-arena-token';
-let token = localStorage.getItem(KEY), me = null, cls = 'light', key = 'overall', timer = 0, page = '', limits = null;
+let token = localStorage.getItem(KEY), me = null, cls = 'heavy', key = 'overall', timer = 0, page = '', limits = null;
 
 // 所有伺服器來的文字都用 textContent 放進網頁，不會被當成 HTML
 function el(tag, props, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) k === 'class' ? e.className = v : e[k] = v; e.append(...kids.filter(x => x != null)); return e; }
