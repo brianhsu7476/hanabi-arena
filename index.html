@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://hanabi-arena.brianhsu7476.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>花火策略擂台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg stroke='%23c8402b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M8 1v4M8 11v4M1 8h4M11 8h4M3 3l3 3M10 10l3 3M13 3l-3 3M6 10l-3 3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>花火策略擂台</h1>
+  <nav aria-label="頁面"><a href="#board">排行榜</a><a href="#submit">繳交</a><a href="#mine">我的提交</a><a href="#rules">規則</a></nav>
+</header>
+<main>
+<noscript>這個網頁需要 JavaScript。</noscript>
+<section id="board" hidden>
+  <h2>排行榜</h2>
+  <div class="bar">
+    <div class="seg" id="cls" role="group" aria-label="級別"><button data-v="light" aria-pressed="true">輕量級</button><button data-v="heavy" aria-pressed="false">重量級</button></div>
+    <div class="seg" id="key" role="group" aria-label="排序依據"><button data-v="overall" aria-pressed="true">總平均</button><button data-v="m2" aria-pressed="false">2 人</button><button data-v="m3" aria-pressed="false">3 人</button><button data-v="m4" aria-pressed="false">4 人</button><button data-v="m5" aria-pressed="false">5 人</button></div>
+  </div>
+  <div class="scroll"><table id="rank"></table></div>
+  <p class="muted" id="boardnote" role="status"></p>
+</section>
+
+<section id="submit" hidden>
+  <h2>繳交程式</h2>
+  <form id="upload">
+    <label for="file">選擇 .cpp 或 .c 檔，或直接貼在下面</label>
+    <input type="file" id="file" accept=".cpp,.cc,.c">
+    <label for="source">程式碼</label>
+    <textarea id="source" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+    <div class="row">
+      <div><label for="lang">語言</label><select id="lang"><option value="cpp">C++20</option><option value="c">C17</option></select></div>
+      <div><label for="sclass">級別</label><select id="sclass"><option value="light">輕量級</option><option value="heavy">重量級</option></select></div>
+      <div class="grow"><label for="note">備註（只有你看得到，可不填）</label><input id="note" maxlength="60" autocomplete="off"></div>
+    </div>
+    <p class="muted" id="quota"></p>
+    <button class="primary" id="send">送出評分</button>
+    <p class="error" id="uperr" role="alert"></p>
+  </form>
+</section>
+
+<section id="mine" hidden>
+  <h2>我的提交</h2>
+  <div id="subs" aria-live="polite"></div>
+  <div class="account">
+    <h3>帳號</h3>
+    <p>目前登入：<b id="who"></b></p>
+    <p class="muted">換電腦或清除瀏覽器資料後，要用登入金鑰才能再登入。它等於你的密碼，不要給別人。</p>
+    <div class="bar"><button id="copy">複製登入金鑰</button><button id="logout">登出</button><span id="copied" role="status"></span></div>
+  </div>
+</section>
+
+<section id="login" hidden>
+  <h2>登入</h2>
+  <form id="reg">
+    <h3>第一次來</h3>
+    <label for="code">邀請碼（一個只能註冊一次）</label><input id="code" autocomplete="off" required>
+    <label for="name">排行榜上的名字（大家都看得到，之後不能改）</label><input id="name" maxlength="20" autocomplete="off" required>
+    <button class="primary">註冊</button>
+    <p class="error" id="regerr" role="alert"></p>
+  </form>
+  <form id="have">
+    <h3>已經註冊過</h3>
+    <label for="token">登入金鑰（u_ 開頭）</label><input id="token" type="password" autocomplete="current-password" required>
+    <button>登入</button>
+    <p class="error" id="logerr" role="alert"></p>
+  </form>
+</section>
+
+<section id="rules" hidden>
+  <h2>規則</h2>
+  <p>寫一支程式玩花火。每位玩家各跑一份你的程式，所以是你的策略跟自己合作。2、3、4、5 人局各打很多局，取平均分；「總平均」是四種人數的平均。</p>
+  <h3>先在自己電腦上試</h3>
+  <p>下載 <a href="files/simple.cpp" download>simple.cpp</a>（範本）、<a href="files/server.cpp" download>server.cpp</a> 和 <a href="files/protocol.hpp" download>protocol.hpp</a>，放在同一個資料夾：</p>
+<pre>g++ -O2 -std=c++20 server.cpp -o server
+g++ -O2 -std=c++20 simple.cpp -o player
+./server -n 3 -g 100        # 3 人局 100 局
+./server -n 3 -g 1 -v       # 看一局的每一步</pre>
+  <p class="muted">要在 Linux、macOS 或 WSL 上執行。</p>
+  <h3>程式怎麼跟評分機溝通</h3>
+  <p>從標準輸入一行一行讀。讀到 <code>TURN</code> 時，印出<b>剛好一行</b>動作並清空緩衝區（<code>endl</code> 或 <code>fflush</code>），然後繼續讀。</p>
+  <div class="scroll"><table class="proto">
+    <tr><th>收到</th><th>意思</th></tr>
+    <tr><td><code>GAME n me H size</code></td><td>n 人局，你是 me（從 0 算），每人 H 張牌，整副 size 張</td></tr>
+    <tr><td><code>DRAW p card</code></td><td>p 抽一張牌，放在位置 0，其他牌往後移。自己的牌是 <code>??</code></td></tr>
+    <tr><td><code>PLAY p slot card ok</code></td><td>p 打出位置 slot 的牌；ok 是 1 成功、0 失誤</td></tr>
+    <tr><td><code>DISCARD p slot card</code></td><td>p 棄掉位置 slot 的牌</td></tr>
+    <tr><td><code>HINT p t C|R value mask</code></td><td>p 提示 t 顏色（C）或數字（R）；mask 例如 0110，是每張牌有沒有被指到</td></tr>
+    <tr><td><code>TURN</code></td><td>輪到你。回答 <code>PLAY slot</code>、<code>DISCARD slot</code>、<code>HINT t C 顏色</code> 或 <code>HINT t R 數字</code></td></tr>
+  </table></div>
+  <p>牌寫成顏色加數字，例如 <code>R1</code>、<code>W5</code>；顏色是 R、Y、G、B、W。自己的動作也會再收到一次。看到不認得的訊息請略過。</p>
+  <h3>花火規則</h3>
+  <ul>
+    <li>25 張滿分。每色有三張 1，兩張 2、3、4，一張 5。2～3 人每人 5 張牌，4～5 人每人 4 張。</li>
+    <li>一開始有 8 個提示。棄牌補一個，成功打出 5 也補一個。提示滿 8 個時不能棄牌。</li>
+    <li>提示一定要指到至少一張牌，不能提示自己。</li>
+    <li>三次失誤就結束，<b>保留當時的分數</b>。牌堆抽完後，每人再一回合。</li>
+    <li>動作不合法、多印或少印、當掉、超過上限：那一局 0 分。</li>
+  </ul>
+  <h3>級別與上限</h3>
+  <div class="scroll"><table class="limits">
+    <tr><th></th><th>輕量級</th><th>重量級</th></tr>
+    <tr><td>每種人數打幾局</td><td>1000</td><td>200</td></tr>
+    <tr><td>每位玩家每局的指令數</td><td>20 億</td><td>1000 億</td></tr>
+    <tr><td>每位玩家的記憶體</td><td>64 MB</td><td>64 MB</td></tr>
+    <tr><td>整次評分的時間</td><td>30 分鐘</td><td>2 小時</td></tr>
+    <tr><td>24 小時內可交</td><td>10 次</td><td>2 次</td></tr>
+  </table></div>
+  <ul>
+    <li>單一檔案，最大 256 KB。不能用例外（<code>throw</code>）、執行緒、檔案和網路。時鐘永遠是 0，因為思考時間可以拿來偷傳訊息。</li>
+    <li>每局都重新啟動你的程式，記不住上一局。所以用 <code>rand()</code> 要先 <code>srand(random_device{}())</code>，否則每局都抽到同一串數字。同一份程式重跑，結果會一樣。</li>
+    <li>大家打的是同一批牌，牌不公開。排行榜取你最好的一次。最後的決賽會換一批新的牌。</li>
+    <li>分數後面的 ± 是標準誤。兩個人的差距如果比它小，其實分不出高下。</li>
+    <li>你的程式碼別的參賽者看不到，主辦人看得到。</li>
+  </ul>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

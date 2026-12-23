@@ -1,0 +1,42 @@
+:root { color-scheme: light dark; --bg: #fbfaf8; --fg: #1f1d1a; --muted: #6b665e; --line: #dedad2; --soft: #f1eee8; --accent: #b5361f; --onaccent: #fff; --good: #2c6e49; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171614; --fg: #ece8e1; --muted: #a39d92; --line: #38352f; --soft: #22201d; --accent: #f0806a; --onaccent: #1d0f0b; --good: #7cc79b; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+header, main { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-top: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 1.2rem; margin: 0; }
+nav { display: flex; gap: 20px; }
+nav a { color: var(--muted); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+nav a[aria-current] { color: var(--fg); border-color: var(--accent); }
+main { padding-bottom: 80px; }
+h2 { font-size: 1.5rem; line-height: 1.3; margin: 32px 0 16px; }
+h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+p, ul { margin: 8px 0; max-width: 42em; } ul { padding-left: 1.3em; } li { margin: 4px 0; }
+a { color: var(--accent); }
+.muted { color: var(--muted); font-size: .9rem; } .error { color: var(--accent); min-height: 1.6em; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:hover { border-color: var(--muted); } button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--onaccent); padding: 9px 22px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: none; padding: 6px 12px; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed=true] { background: var(--soft); color: var(--fg); font-weight: 600; } .seg button:focus-visible { outline-offset: -2px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: .88rem; } th, td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.num { text-align: right; white-space: nowrap; } .se { color: var(--muted); font-size: .8rem; } .sorted { font-weight: 650; }
+#rank td:nth-child(2) { overflow-wrap: anywhere; min-width: 5em; } tr.me td { background: var(--soft); }
+.proto td:first-child { white-space: nowrap; padding-right: 20px; } .limits { width: auto; } .limits td, .limits th { padding-right: 28px; }
+code, pre, textarea { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .88rem; }
+pre { background: var(--soft); padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.5; } pre.log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20em; overflow-y: auto; }
+label { display: block; margin: 14px 0 4px; font-size: .92rem; }
+input:not([type=file]), select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+textarea { resize: vertical; tab-size: 4; } .row { display: flex; flex-wrap: wrap; gap: 0 16px; } .grow { flex: 1; min-width: 14em; }
+#login form { max-width: 26em; } #login form + form { margin-top: 12px; border-top: 1px solid var(--line); } #login button { margin-top: 14px; }
+.sub { border-bottom: 1px solid var(--line); padding: 16px 0; } .sub .head { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; } .sub .head b { font-variant-numeric: tabular-nums; }
+.sub table { margin-top: 8px; max-width: 34em; } .sub td, .sub th { padding: 4px 10px 4px 0; border: 0; } .sub button { padding: 3px 10px; font-size: .88rem; }
+.st-done { color: var(--good); } .st-failed, .st-error { color: var(--accent); } .account { margin-top: 36px; }
+@media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } .se, .wide { display: none; } th, td { padding-right: 8px; } #rank { font-size: .92rem; } nav { gap: 18px; } .seg button { padding: 6px 10px; } input:not([type=file]), select, textarea { font-size: 16px; } }
